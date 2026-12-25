@@ -7,9 +7,10 @@ import time
 from datetime import datetime, timezone, timedelta
 
 import requests
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 
 app = Flask(__name__)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 DATA_DIR = os.environ.get("DATA_DIR", "/tmp")
 DB_PATH = os.path.join(DATA_DIR, "market_cache.sqlite")
@@ -1087,3 +1088,18 @@ def api_search():
             push(it)
 
     return jsonify({"ok": True, "items": out[:12], "popular": False})
+
+
+STATIC_ALLOWED = {"index.html", "manifest.json", "sw.js", "icon-192.png", "icon-512.png"}
+
+
+@app.get("/")
+def serve_root():
+    return send_from_directory(BASE_DIR, "index.html")
+
+
+@app.get("/<path:filename>")
+def serve_static(filename):
+    if filename in STATIC_ALLOWED:
+        return send_from_directory(BASE_DIR, filename)
+    return jsonify({"ok": False, "error": "Not found"}), 404
